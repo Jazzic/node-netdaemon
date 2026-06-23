@@ -31,6 +31,7 @@ This map is split into focused files. Start here, then jump to the area you need
 | 7 | [`08-hosting-and-debug.md`](08-hosting-and-debug.md) | **Host & Debug** (`src/Host`, `src/debug`) | Default runnable host + local debug harnesses and sample apps |
 | 8 | [`09-tests-and-infrastructure.md`](09-tests-and-infrastructure.md) | **Tests & Infra** (`tests/`, `.github/`, `Docker/`, build) | Unit/integration tests, CI, Docker images, dev container, build config |
 | 9 | [`10-debugging.md`](10-debugging.md) | **Debugging w/o real HA** | Mock `IHaContext`, the stub HA WebSocket server, and real‑HA‑in‑Docker — when to use each |
+| 10 | [`11-flows.md`](11-flows.md) | **Flows** (`src/Flows`) | Node‑RED‑style low‑code flow GUI + reactive engine: Abstractions, Engine, Nodes, Server (ASP.NET), Web (React) |
 
 ## One‑paragraph mental model
 

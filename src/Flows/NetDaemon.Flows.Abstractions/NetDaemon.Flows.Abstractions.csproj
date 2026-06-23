@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>NetDaemon.Flows.Abstractions</PackageId>
+    <Description>Abstractions for authoring NetDaemon flow nodes (Node-RED style low-code automations)</Description>
+    <PackageDescription>
+      The contracts used to author reusable C# nodes for the NetDaemon Flows low-code engine.
+      This is the only assembly third-party node authors need to reference.
+      Please see https://github.com/net-daemon/netdaemon.
+    </PackageDescription>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE" Pack="True" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="True" PackagePath="\" />
+    <None Include="..\..\..\img\icon.png" Pack="True" PackagePath="\" />
+  </ItemGroup>
+
+  <Import Project="$(ProjectDir)../../Targets/Sourcelink.targets" />
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.7" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.300" PrivateAssets="all" />
+    <PackageReference Include="Roslynator.Analyzers" Version="4.15.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <CodeAnalysisRuleSet>..\..\..\.linting\roslynator.ruleset</CodeAnalysisRuleSet>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+  </PropertyGroup>
+</Project>

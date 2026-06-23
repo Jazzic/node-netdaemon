@@ -1,0 +1,28 @@
+# NetDaemon Flows — standalone image (daemon + Flows web editor in one process).
+
+# Stage 1: build the React editor
+FROM node:20 AS webbuilder
+WORKDIR /web
+COPY src/Flows/NetDaemon.Flows.Web/package*.json ./
+RUN npm ci
+COPY src/Flows/NetDaemon.Flows.Web/ ./
+RUN npm run build
+
+# Stage 2: build and publish the .NET host
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS netbuilder
+COPY . /usr
+# Bring in the prebuilt web assets; the server csproj includes dist/ as wwwroot when present.
+COPY --from=webbuilder /web/dist /usr/src/Flows/NetDaemon.Flows.Web/dist
+RUN dotnet publish /usr/src/Host/NetDaemon.Host.Flows/NetDaemon.Host.Flows.csproj -c Release -o /daemon
+
+# Stage 3: runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /daemon
+COPY --from=netbuilder /daemon /daemon
+
+# App config (HA token/url via env or YAML) lives under /data.
+ENV NetDaemon__ApplicationConfigurationFolder=/data
+ENV ASPNETCORE_URLS=http://+:5000
+EXPOSE 5000
+
+ENTRYPOINT ["dotnet", "NetDaemon.Host.Flows.dll"]

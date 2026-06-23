@@ -1,5 +1,3 @@
-using NetDaemon.AppModel.Internal.AppFactories;
-
 namespace NetDaemon.AppModel.Internal;
 
 internal class Application : IApplication

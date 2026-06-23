@@ -128,6 +128,60 @@ public sealed class NetDaemonRuntimeTests : IDisposable
                 It.Is<Func<It.IsAnyType, Exception, string>>((v, t) => true)!), times: Times.Once);
     }
 
+    [Fact]
+    public async Task ReloadAppsAsyncWhenConnectedDisposesOldContextAndLoadsNew()
+    {
+        var appModelContextMock = new Mock<IAppModelContext>();
+        _appModelMock.Setup(n => n.LoadNewApplicationContext(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(appModelContextMock.Object);
+
+        await using var runtime = SetupNetDaemonRuntime();
+        runtime.Start(CancellationToken.None);
+
+        // Connect loads the application context once
+        _connectSubject.OnNext(_homeAssistantConnectionMock.Object);
+        runtime.IsConnected.Should().BeTrue();
+
+        await runtime.ReloadAppsAsync(CancellationToken.None);
+
+        // Loaded once on connect and once on reload, without an HA reconnect
+        _appModelMock.Verify(n => n.LoadNewApplicationContext(It.IsAny<CancellationToken>()), Times.Exactly(2));
+        // The previously loaded context was disposed as part of the reload
+        appModelContextMock.Verify(n => n.DisposeAsync(), Times.AtLeastOnce);
+
+        VerifyNoErrorsLogged();
+    }
+
+    [Fact]
+    public async Task ReloadAppsAsyncWhenNotConnectedIsNoOp()
+    {
+        await using var runtime = SetupNetDaemonRuntime();
+        runtime.Start(CancellationToken.None);
+
+        // Never connected
+        await runtime.ReloadAppsAsync(CancellationToken.None);
+
+        _appModelMock.Verify(n => n.LoadNewApplicationContext(It.IsAny<CancellationToken>()), Times.Never);
+        VerifyNoErrorsLogged();
+    }
+
+    [Fact]
+    public async Task ReloadAppsAsyncAfterDisconnectIsNoOp()
+    {
+        await using var runtime = SetupNetDaemonRuntime();
+        runtime.Start(CancellationToken.None);
+
+        _connectSubject.OnNext(_homeAssistantConnectionMock.Object);
+        _disconnectSubject.OnNext(DisconnectReason.Client);
+        runtime.IsConnected.Should().BeFalse();
+
+        await runtime.ReloadAppsAsync(CancellationToken.None);
+
+        // Only the initial connect load happened; reload after disconnect is skipped
+        _appModelMock.Verify(n => n.LoadNewApplicationContext(It.IsAny<CancellationToken>()), Times.Once);
+        VerifyNoErrorsLogged();
+    }
+
     private NetDaemonRuntime SetupNetDaemonRuntime()
     {
         _homeAssistantRunnerMock.SetupGet(n => n.CurrentConnection).Returns(_homeAssistantConnectionMock.Object);

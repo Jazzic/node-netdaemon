@@ -1,5 +1,3 @@
-using NetDaemon.AppModel.Internal.AppFactoryProviders;
-
 namespace NetDaemon.AppModel.Internal;
 
 internal class AppModelContext(

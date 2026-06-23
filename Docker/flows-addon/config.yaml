@@ -1,0 +1,26 @@
+# Sample Home Assistant add-on configuration for NetDaemon Flows.
+# The editor is served through HA ingress; HA authenticates the user and proxies to the Kestrel port,
+# forwarding the ingress prefix in the X-Ingress-Path header (handled by the Flows ingress middleware).
+name: NetDaemon Flows
+version: "dev"
+slug: netdaemon_flows
+description: Low-code, Node-RED style flow editor and runtime for NetDaemon
+url: https://github.com/net-daemon/netdaemon
+arch:
+  - aarch64
+  - amd64
+# Expose the editor only through ingress (no host port); HA gates access.
+ingress: true
+ingress_port: 5000
+panel_icon: mdi:sitemap
+panel_title: Flows
+hassio_api: true
+homeassistant_api: true
+# The daemon authenticates to Home Assistant with the supervisor token.
+# (HomeAssistant__Host=supervisor, HomeAssistant__Token=${SUPERVISOR_TOKEN} are set by the run script.)
+map:
+  - config:rw
+options:
+  log_level: Information
+schema:
+  log_level: list(Trace|Debug|Information|Warning|Error|Critical)?

@@ -19,6 +19,8 @@ internal class NetDaemonRuntime(IHomeAssistantRunner homeAssistantRunner,
     private readonly HomeAssistantSettings _haSettings = settings.Value;
 
     private IAppModelContext? _applicationModelContext;
+    private IHomeAssistantConnection? _currentConnection;
+    private readonly SemaphoreSlim _reloadLock = new(1, 1);
     private CancellationToken? _stoppingToken;
     private CancellationTokenSource? _runnerCancellationSource;
 
@@ -67,6 +69,29 @@ internal class NetDaemonRuntime(IHomeAssistantRunner homeAssistantRunner,
 
     public Task WaitForInitializationAsync() => _initializationTcs.Task;
 
+    public async Task ReloadAppsAsync(CancellationToken cancellationToken = default)
+    {
+        var connection = _currentConnection;
+        if (!IsConnected || connection is null)
+        {
+            logger.LogInformation(
+                "ReloadAppsAsync was called while not connected to Home Assistant; skipping. Applications will be loaded on the next connect.");
+            return;
+        }
+
+        await _reloadLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            logger.LogInformation("Reloading NetDaemon applications");
+            await DisposeApplicationsAsync().ConfigureAwait(false);
+            await LoadNewAppContextAsync(connection, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _reloadLock.Release();
+        }
+    }
+
     private async Task OnHomeAssistantClientConnected(
         IHomeAssistantConnection haConnection,
         CancellationToken cancelToken)
@@ -83,6 +108,7 @@ internal class NetDaemonRuntime(IHomeAssistantRunner homeAssistantRunner,
             }
 
             IsConnected = true;
+            _currentConnection = haConnection;
 
             await cacheManager.InitializeAsync(cancelToken).ConfigureAwait(false);
 
@@ -153,6 +179,7 @@ internal class NetDaemonRuntime(IHomeAssistantRunner homeAssistantRunner,
         }
 
         IsConnected = false;
+        _currentConnection = null;
     }
 
     private async Task DisposeApplicationsAsync()
@@ -180,5 +207,6 @@ internal class NetDaemonRuntime(IHomeAssistantRunner homeAssistantRunner,
         }
         catch (OperationCanceledException) { }
         _runnerCancellationSource?.Dispose();
+        _reloadLock.Dispose();
     }
 }
